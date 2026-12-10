@@ -10,18 +10,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Extract project
+      - name: Extract fixed project
         run: |
-          ZIP=$(find . -maxdepth 1 -name 'RaceTimer_Project*.zip' | head -n 1)
-          if [ -z "$ZIP" ]; then
-            echo "ZIP project tidak ditemukan"
-            exit 1
-          fi
           mkdir /tmp/racetimer
-          unzip -q "$ZIP" -d /tmp/racetimer
+          unzip -q RaceTimer_Project_Fixed.zip -d /tmp/racetimer
           SRC=$(find /tmp/racetimer -name pubspec.yaml -printf '%h\n' | head -n 1)
+          test -n "$SRC"
           cp -a "$SRC"/. .
 
       - uses: subosito/flutter-action@v2
@@ -34,7 +31,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build Android APK
+      - name: Build APK
         run: flutter build apk --release
 
       - name: Upload APK
