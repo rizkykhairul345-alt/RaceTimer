@@ -1,0 +1,44 @@
+
+name: Build RaceTimer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          ZIP=$(find . -maxdepth 1 -name 'RaceTimer_Project*.zip' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "ZIP project tidak ditemukan"
+            exit 1
+          fi
+          mkdir /tmp/racetimer
+          unzip -q "$ZIP" -d /tmp/racetimer
+          SRC=$(find /tmp/racetimer -name pubspec.yaml -printf '%h\n' | head -n 1)
+          cp -a "$SRC"/. .
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Prepare platforms
+        run: flutter create . --project-name racetimer --org com.racetimer.app --platforms=android,ios
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Android APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RaceTimer-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
